@@ -1,0 +1,11 @@
+.git
+.gitignore
+.gcloudignore
+node_modules
+npm-debug.log*
+.env
+.env.*
+!.env.example
+data/*.json
+runtime-health-stdout.log
+runtime-health-stderr.log

@@ -1,0 +1,240 @@
+﻿<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>租務提醒總台</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">LINE Reminder Console</p>
+          <h1>租務提醒總台</h1>
+          <p class="hero-text">
+            把收租、查電表、查水表與其他代辦集中到同一個藍色系管理台。LINE 群組負責收指令與發通知，妳則可以在這裡手動新增、修正、刪除提醒。
+          </p>
+          <div class="hero-notes">
+            <span class="hero-chip">純 LINE 提醒機器人</span>
+            <span class="hero-chip">支援群組指令</span>
+            <span class="hero-chip">保留 Cloud Run 入口</span>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <button id="refreshButton" class="btn btn-primary">重新整理</button>
+          <button id="dispatchButton" class="btn btn-secondary">執行到期派送</button>
+          <button id="linePushTestButton" class="btn btn-ghost">推送測試訊息</button>
+          <button id="logoutButton" class="btn btn-ghost">登出後台</button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="stats-grid" id="statsGrid"></section>
+
+        <section class="panel status-panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">Bot 狀態</p>
+              <h2>LINE 連線與派送狀態</h2>
+            </div>
+            <span id="lineStatusBadge" class="status-badge">檢查中</span>
+          </div>
+          <p id="lineStatusMessage" class="muted">正在確認 LINE 設定與 webhook 狀態。</p>
+          <p id="lineWebhookUrl" class="note"></p>
+          <p id="defaultTargetText" class="note"></p>
+        </section>
+
+        <section class="panel composer-panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">提醒編輯器</p>
+              <h2 id="formTitle">新增提醒</h2>
+            </div>
+          </div>
+          <form id="reminderForm" class="composer-form">
+            <div class="field field-cluster">
+              <span>提醒方式</span>
+              <div id="recurrenceTypePicker" class="schedule-switch-grid" role="radiogroup" aria-label="提醒方式">
+                <button type="button" class="schedule-card is-active" data-recurrence-option="none" aria-pressed="true">
+                  <strong>單次提醒</strong>
+                  <small>指定幾月幾日與時段，提醒一次就結束。</small>
+                </button>
+                <button type="button" class="schedule-card" data-recurrence-option="monthly" aria-pressed="false">
+                  <strong>每月重複</strong>
+                  <small>只選每月幾號與時段，不必指定月份。</small>
+                </button>
+              </div>
+              <input id="recurrenceTypeInput" name="recurrenceType" type="hidden" value="none" />
+            </div>
+            <label class="field">
+              <span>提醒標題</span>
+              <input id="titleInput" name="title" type="text" placeholder="例如：提醒爸爸打電話收 3F 房租" required />
+            </label>
+            <section id="singleScheduleGroup" class="schedule-group">
+              <div class="field-row">
+                <label class="field">
+                  <span>提醒日期</span>
+                  <input id="scheduledDateInput" name="scheduledDate" type="date" />
+                </label>
+                <label class="field">
+                  <span>提醒時段</span>
+                  <select id="scheduledTimeSlotInput" name="scheduledTimeSlot"></select>
+                </label>
+              </div>
+              <p class="note field-note">單次提醒會在指定的日期與時段建立一筆提醒，適合一次性的收租、抄表或臨時交辦。</p>
+            </section>
+            <section id="monthlyScheduleGroup" class="schedule-group" hidden>
+              <div class="field-row field-row-3">
+                <label class="field">
+                  <span>每月幾號</span>
+                  <select id="monthlyDayInput" name="monthlyDay"></select>
+                </label>
+                <label class="field">
+                  <span>重複月份</span>
+                  <select id="monthlyMonthParityInput" name="monthlyMonthParity">
+                    <option value="all">每個月</option>
+                    <option value="odd">奇數月</option>
+                    <option value="even">偶數月</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>提醒時段</span>
+                  <select id="monthlyTimeSlotInput" name="monthlyTimeSlot"></select>
+                </label>
+              </div>
+              <p id="recurrenceHint" class="note field-note">每月重複只會記住「幾號」和「時段」，系統會自動推到下一個符合條件的月份。</p>
+            </section>
+            <div class="field-row field-row-2">
+              <label class="field">
+                <span>類型</span>
+                <select id="categoryInput" name="category">
+                  <option value="rent">收租</option>
+                  <option value="electric">查電表</option>
+                  <option value="water">查水表</option>
+                  <option value="other">其他</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>通知對象</span>
+                <select id="targetInput" name="target"></select>
+              </label>
+            </div>
+            <label class="field">
+              <span>備註</span>
+              <textarea id="notesInput" name="notes" rows="4" placeholder="例如：提醒群組裡 @ 爸爸，記得先核對水單。"></textarea>
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="submitButton">儲存提醒</button>
+              <button type="button" class="btn btn-ghost" id="cancelEditButton" hidden>取消編輯</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel filters-panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">提醒篩選</p>
+              <h2>目前清單</h2>
+            </div>
+          </div>
+          <div id="filterButtons" class="filter-chips">
+            <button class="filter-chip is-active" data-filter="all">全部</button>
+            <button class="filter-chip" data-filter="pending">待提醒</button>
+            <button class="filter-chip" data-filter="today">今天</button>
+            <button class="filter-chip" data-filter="overdue">已逾期</button>
+            <button class="filter-chip" data-filter="draft">待補時間</button>
+            <button class="filter-chip" data-filter="done">已完成</button>
+          </div>
+          <p id="filterSummary" class="note"></p>
+        </section>
+
+        <section class="panel calendar-panel">
+          <div class="panel-head calendar-head">
+            <div>
+              <p class="panel-kicker">月曆總覽</p>
+              <h2>這個月有哪些事情</h2>
+            </div>
+            <div class="calendar-actions">
+              <button id="prevMonthButton" class="btn btn-ghost">上個月</button>
+              <button id="currentMonthButton" class="btn btn-secondary">回到本月</button>
+              <button id="nextMonthButton" class="btn btn-ghost">下個月</button>
+            </div>
+          </div>
+          <div class="calendar-toolbar">
+            <h3 id="calendarMonthLabel" class="calendar-month-label"></h3>
+            <div class="calendar-legend">
+              <span class="legend-chip category-rent">收租</span>
+              <span class="legend-chip category-electric">查電表</span>
+              <span class="legend-chip category-water">查水表</span>
+              <span class="legend-chip category-other">其他</span>
+            </div>
+          </div>
+          <div class="calendar-weekdays">
+            <span>日</span>
+            <span>一</span>
+            <span>二</span>
+            <span>三</span>
+            <span>四</span>
+            <span>五</span>
+            <span>六</span>
+          </div>
+          <div id="calendarGrid" class="calendar-grid">
+            <p class="empty-state">月曆載入中。</p>
+          </div>
+        </section>
+
+        <section class="panel reminders-panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">提醒總覽</p>
+              <h2>提醒卡片</h2>
+            </div>
+          </div>
+          <div id="remindersList" class="reminder-list">
+            <p class="empty-state">目前還沒有提醒。</p>
+          </div>
+        </section>
+
+        <section class="panel sources-panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">LINE 來源</p>
+              <h2>已記住的對話</h2>
+            </div>
+          </div>
+          <div id="lineConversationList" class="stack-list">
+            <p class="empty-state">尚未收到任何 LINE 對話。</p>
+          </div>
+        </section>
+
+        <section class="panel commands-panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">最近指令</p>
+              <h2>LINE 收訊紀錄</h2>
+            </div>
+          </div>
+          <div id="lineCommandList" class="stack-list">
+            <p class="empty-state">尚未收到可識別的 LINE 指令。</p>
+          </div>
+        </section>
+
+        <section class="panel dispatch-panel">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">派送紀錄</p>
+              <h2>最近派送結果</h2>
+            </div>
+          </div>
+          <div id="dispatchLogList" class="stack-list">
+            <p class="empty-state">還沒有派送紀錄。</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

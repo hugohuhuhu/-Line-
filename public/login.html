@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>租務提醒總台登入</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page-shell auth-shell">
+      <section class="auth-card">
+        <div class="auth-copy">
+          <p class="eyebrow">Reminder Console Access</p>
+          <h1>後台管理登入</h1>
+          <p class="hero-text">
+            這裡是妳幫爸爸維護提醒的管理入口。登入後才能查看月曆、修正提醒、手動派送與檢查 LINE 群組狀態。
+          </p>
+          <div class="hero-notes">
+            <span class="hero-chip">藍色系管理台</span>
+            <span class="hero-chip">LINE 群組提醒</span>
+            <span class="hero-chip">Cloud Run 正式版</span>
+          </div>
+        </div>
+
+        <form id="loginForm" class="auth-form">
+          <div class="panel auth-panel">
+            <div class="panel-head">
+              <div>
+                <p class="panel-kicker">密碼驗證</p>
+                <h2>輸入後台密碼</h2>
+              </div>
+            </div>
+            <label class="field">
+              <span>管理密碼</span>
+              <input
+                id="passwordInput"
+                name="password"
+                type="password"
+                inputmode="numeric"
+                autocomplete="current-password"
+                placeholder="請輸入密碼"
+                required
+              />
+            </label>
+            <p id="loginError" class="auth-error" hidden></p>
+            <div class="auth-actions">
+              <button id="loginButton" type="submit" class="btn btn-primary">進入後台</button>
+            </div>
+            <p class="auth-caption">登入成功後會直接進入 `/app` 管理頁。</p>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <script type="module" src="/login.js"></script>
+  </body>
+</html>

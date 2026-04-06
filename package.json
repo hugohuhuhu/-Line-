@@ -1,0 +1,11 @@
+﻿{
+  "name": "line-reminder-console",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "純 LINE 提醒機器人與藍色系管理台，支援手動管理與群組通知骨架。",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js"
+  }
+}
